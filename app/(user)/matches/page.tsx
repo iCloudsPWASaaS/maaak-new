@@ -430,7 +430,7 @@ export default function MyMatchesPage() {
                   isPassing ? "pointer-events-none scale-95 opacity-0" : ""
                 }`}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4ECDF]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden">
                   <WatermarkedPhoto
                     src={
                       match.photos?.[0]?.url ||
@@ -438,7 +438,7 @@ export default function MyMatchesPage() {
                     }
                     alt={`Profile photo of ${match.first_name}`}
                     className="h-full w-full"
-                    fit="contain"
+                    position="top"
                     showWatermark={false}
                   />
                   <span className="absolute right-3 bottom-3 rounded-full bg-[#9A6A1E] px-3 py-1 text-xs font-bold text-white shadow-sm">
