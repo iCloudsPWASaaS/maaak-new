@@ -353,7 +353,7 @@ export default function MyMatchesPage() {
         id="matches-grid"
         role="tabpanel"
         aria-busy={refreshing || loading}
-        className={`grid grid-cols-1 gap-6 transition duration-300 sm:grid-cols-2 xl:grid-cols-3 ${
+        className={`grid grid-cols-1 gap-5 transition duration-300 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 ${
           refreshing ? "opacity-60" : "opacity-100"
         }`}
       >
@@ -363,7 +363,7 @@ export default function MyMatchesPage() {
               key={index}
               className="overflow-hidden rounded-2xl bg-[#FFFBF5] shadow-[0_4px_16px_rgba(64,45,22,0.06)]"
             >
-              <div className="aspect-[4/5] w-full animate-pulse bg-[#EFE8DC]" />
+              <div className="aspect-[4/3] w-full animate-pulse bg-[#EFE8DC]" />
               <div className="space-y-3 p-5">
                 <div className="h-6 w-1/2 animate-pulse rounded bg-[#EFE8DC]" />
                 <div className="h-3 w-3/4 animate-pulse rounded bg-[#EFE8DC]" />
@@ -430,7 +430,7 @@ export default function MyMatchesPage() {
                   isPassing ? "pointer-events-none scale-95 opacity-0" : ""
                 }`}
               >
-                <div className="relative aspect-[4/5] w-full overflow-hidden">
+                <div className="relative aspect-[4/3] w-full overflow-hidden">
                   <WatermarkedPhoto
                     src={
                       match.photos?.[0]?.url ||
@@ -445,8 +445,8 @@ export default function MyMatchesPage() {
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col p-5">
-                  <h2 className="text-[22px] leading-tight font-bold text-[#1E1610]">
+                <div className="flex flex-1 flex-col p-4">
+                  <h2 className="text-xl leading-tight font-bold text-[#1E1610]">
                     {match.first_name}
                     {match.age ? `, ${match.age}` : ""}
                   </h2>
@@ -454,14 +454,14 @@ export default function MyMatchesPage() {
                     {meta}
                   </p>
 
-                  <p className="mt-4 text-sm font-bold text-[#9A6A1E]">
+                  <p className="mt-3 text-sm font-bold text-[#9A6A1E]">
                     Why you may connect
                   </p>
-                  <ul className="mt-2.5 space-y-2">
+                  <ul className="mt-2 space-y-1.5">
                     {displayReasons.map((reason) => (
                       <li
                         key={reason}
-                        className="flex items-start gap-2 text-sm leading-snug text-[#3D362D]"
+                        className="flex items-start gap-2 text-[13px] leading-snug text-[#3D362D]"
                       >
                         <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E7EFDD]">
                           <Check
@@ -475,7 +475,7 @@ export default function MyMatchesPage() {
                     ))}
                   </ul>
 
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                     <Link
                       href={`/profiles/${match.id}`}
                       className={`inline-flex items-center justify-center rounded-full bg-[#9A6A1E] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#84590F] ${FOCUS_RING}`}
