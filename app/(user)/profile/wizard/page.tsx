@@ -21,6 +21,7 @@ import {
   Loader2,
   MapPin,
   Mic,
+  Move,
   Play,
   Sparkles,
   Square,
@@ -549,8 +550,33 @@ export default function ProfileWizardPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [profile, setProfile] = useState<Record<string, unknown>>({});
   const [photos, setPhotos] = useState<
-    { id: string; url: string; is_primary: boolean; sort_order?: number }[]
+    {
+      id: string;
+      url: string;
+      is_primary: boolean;
+      sort_order?: number;
+      focal_x?: number | null;
+      focal_y?: number | null;
+    }[]
   >([]);
+  const [repositionPhotoId, setRepositionPhotoId] = useState<string | null>(
+    null,
+  );
+  const [repositionFocal, setRepositionFocal] = useState({ x: 50, y: 50 });
+  const [repositionZoom, setRepositionZoom] = useState(1);
+  const [repositionSaving, setRepositionSaving] = useState(false);
+  const [repositionDragging, setRepositionDragging] = useState(false);
+  const repositionFrameRef = useRef<HTMLDivElement | null>(null);
+  const repositionDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const repositionFocalRef = useRef({ x: 50, y: 50 });
   const [completion, setCompletion] = useState<{
     percentage: number;
     hasMinimumPhotos: boolean;
@@ -1477,6 +1503,117 @@ export default function ProfileWizardPage() {
     void patchPhoto(photos[index].id, { sortOrder: target + 1 });
   }
 
+  function openReposition(photo: {
+    id: string;
+    focal_x?: number | null;
+    focal_y?: number | null;
+  }) {
+    const next = {
+      x: Number.isFinite(Number(photo.focal_x)) ? Number(photo.focal_x) : 50,
+      y: Number.isFinite(Number(photo.focal_y)) ? Number(photo.focal_y) : 50,
+    };
+    setRepositionFocal(next);
+    repositionFocalRef.current = next;
+    setRepositionZoom(1.4);
+    setRepositionPhotoId(photo.id);
+  }
+
+  function updateRepositionFocal(next: { x: number; y: number }) {
+    const clamped = {
+      x: Math.max(0, Math.min(100, Math.round(next.x))),
+      y: Math.max(0, Math.min(100, Math.round(next.y))),
+    };
+    repositionFocalRef.current = clamped;
+    setRepositionFocal(clamped);
+  }
+
+  function handleRepositionPointerDown(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    if (repositionSaving) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    repositionDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: repositionFocalRef.current.x,
+      originY: repositionFocalRef.current.y,
+      width: rect.width || 1,
+      height: rect.height || 1,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // ignore
+    }
+    setRepositionDragging(true);
+  }
+
+  function handleRepositionPointerMove(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    const drag = repositionDragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = ((event.clientX - drag.startX) / drag.width) * 100;
+    const dy = ((event.clientY - drag.startY) / drag.height) * 100;
+    updateRepositionFocal({ x: drag.originX - dx, y: drag.originY - dy });
+  }
+
+  function handleRepositionPointerUp(
+    event: React.PointerEvent<HTMLDivElement>,
+  ) {
+    const drag = repositionDragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    repositionDragRef.current = null;
+    setRepositionDragging(false);
+  }
+
+  function nudgeReposition(dx: number, dy: number) {
+    updateRepositionFocal({
+      x: repositionFocalRef.current.x + dx,
+      y: repositionFocalRef.current.y + dy,
+    });
+  }
+
+  function setRepositionFromClientPoint(clientX: number, clientY: number) {
+    const rect = repositionFrameRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    updateRepositionFocal({ x, y });
+  }
+
+  async function saveReposition() {
+    if (!repositionPhotoId) return;
+    setRepositionSaving(true);
+    try {
+      const response = await fetch(
+        `/api/v1/profiles/photos/${repositionPhotoId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            focalX: repositionFocal.x,
+            focalY: repositionFocal.y,
+          }),
+        },
+      );
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(json.message || "Could not save photo position.");
+        return;
+      }
+      await loadMyProfile({ preserveStep: true });
+      setRepositionPhotoId(null);
+      setMessage("Photo position saved.");
+    } catch {
+      setError("Could not save photo position. Please try again.");
+    } finally {
+      setRepositionSaving(false);
+    }
+  }
+
   function renderField(field: WizardField) {
     const raw = profile[field.col];
 
@@ -1645,7 +1782,7 @@ export default function ProfileWizardPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 6 }, (_, index) => {
               const photo = photos[index];
               if (!photo) {
@@ -1689,6 +1826,9 @@ export default function ProfileWizardPage() {
                       src={photo.url}
                       alt={`Profile photo ${index + 1}`}
                       className="h-full w-full object-cover"
+                      style={{
+                        objectPosition: `${Number.isFinite(Number(photo.focal_x)) ? Number(photo.focal_x) : 50}% ${Number.isFinite(Number(photo.focal_y)) ? Number(photo.focal_y) : 50}%`,
+                      }}
                     />
                     {photo.is_primary && (
                       <span className="absolute top-2 left-2 rounded-full bg-[#14110E]/85 px-2.5 py-1 text-[10px] font-bold text-[#9C743C]">
@@ -1712,6 +1852,15 @@ export default function ProfileWizardPage() {
                           <Check className="h-3.5 w-3.5" />
                         </button>
                       )}
+                      <button
+                        type="button"
+                        aria-label="Reposition photo"
+                        title="Reposition photo"
+                        onClick={() => openReposition(photo)}
+                        className="rounded-md p-1.5 text-[#6B6155] hover:bg-[#F2EBE0]"
+                      >
+                        <Move className="h-3.5 w-3.5" />
+                      </button>
                       <button
                         type="button"
                         aria-label="Move photo left"
@@ -1766,14 +1915,164 @@ export default function ProfileWizardPage() {
           <div className="mt-5 rounded-xl bg-[#F2EBE0]/60 p-4 text-[11px] leading-5 text-[#6B6155]">
             <p className="font-semibold text-[#201A14]">Photo guidelines</p>
             <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-              <li>· Upload between 2 and 6 clear, recent photos.</li>
-              <li>· The first photograph will be your main profile photo.</li>
-              <li>· Use a recent photo where your face is clearly visible.</li>
-              <li>· Avoid photos with children, contact details or group crops.</li>
-              <li>· No inappropriate images or impersonation.</li>
-              <li>· Profile photos are always visible to members.</li>
+              <li>�� Upload between 2 and 6 clear, recent photos.</li>
+              <li>�� The first photograph will be your main profile photo.</li>
+              <li>�� Use a recent photo where your face is clearly visible.</li>
+              <li>�� Use the reposition button to drag a photo into frame.</li>
+              <li>�� Avoid photos with children, contact details or group crops.</li>
+              <li>�� No inappropriate images or impersonation.</li>
             </ul>
           </div>
+
+          {repositionPhotoId &&
+            (() => {
+              const photo = photos.find((p) => p.id === repositionPhotoId);
+              if (!photo) return null;
+              return (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+                  onClick={() => {
+                    if (!repositionSaving) setRepositionPhotoId(null);
+                  }}
+                >
+                  <div
+                    className="w-full max-w-md rounded-2xl border border-[#E8E0D4] bg-white p-4 shadow-2xl"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <p className="text-sm font-semibold text-[#201A14]">
+                      Reposition photo
+                    </p>
+                    <p className="mt-1 text-[11px] text-[#6B6155]">
+                      Drag the photo to adjust how it fits in the frame.
+                    </p>
+                    <div
+                      ref={repositionFrameRef}
+                      className={`relative mt-4 mx-auto w-full max-w-[320px] touch-none select-none overflow-hidden rounded-xl bg-[#1a1714] ${repositionDragging ? "cursor-grabbing" : "cursor-grab"}`}
+                      style={{ touchAction: "none", aspectRatio: "3 / 4" }}
+                      onPointerDown={handleRepositionPointerDown}
+                      onPointerMove={handleRepositionPointerMove}
+                      onPointerUp={handleRepositionPointerUp}
+                      onPointerCancel={handleRepositionPointerUp}
+                      onDoubleClick={(e) => setRepositionFromClientPoint(e.clientX, e.clientY)}
+                    >
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage: `url("${photo.url}")`,
+                          backgroundSize: `${Math.round(repositionZoom * 100)}% auto`,
+                          backgroundPosition: `${repositionFocal.x}% ${repositionFocal.y}%`,
+                          backgroundRepeat: "no-repeat",
+                        }}
+                        aria-label="Reposition profile photo"
+                        role="img"
+                      />
+                      <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15" />
+                      <div className="pointer-events-none absolute inset-x-0 top-1/3 border-t border-white/20" />
+                      <div className="pointer-events-none absolute inset-x-0 top-2/3 border-t border-white/20" />
+                      <div className="pointer-events-none absolute inset-y-0 left-1/3 border-l border-white/20" />
+                      <div className="pointer-events-none absolute inset-y-0 left-2/3 border-l border-white/20" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-3 py-2">
+                        <p className="text-[10px] font-medium text-white/90">
+                          Drag photo / use sliders ({repositionFocal.x}%, {repositionFocal.y}%)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <p className="text-[10px] text-[#6B6155]">
+                        Use sliders if drag feels hard.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={repositionSaving}
+                        onClick={() => {
+                          updateRepositionFocal({ x: 50, y: 50 });
+                          setRepositionZoom(1.4);
+                        }}
+                        className="text-[10px] font-semibold text-[#9C743C] hover:underline disabled:opacity-50"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      <label className="block text-[10px] font-semibold text-[#6B6155]">
+                        Zoom
+                        <input
+                          type="range"
+                          min={100}
+                          max={260}
+                          step={1}
+                          value={Math.round(repositionZoom * 100)}
+                          disabled={repositionSaving}
+                          onChange={(e) => setRepositionZoom(Number(e.target.value) / 100)}
+                          className="mt-1 w-full accent-[#9C743C]"
+                        />
+                      </label>
+                      <label className="block text-[10px] font-semibold text-[#6B6155]">
+                        Horizontal position
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={repositionFocal.x}
+                          disabled={repositionSaving}
+                          onChange={(e) =>
+                            updateRepositionFocal({
+                              x: Number(e.target.value),
+                              y: repositionFocalRef.current.y,
+                            })
+                          }
+                          className="mt-1 w-full accent-[#9C743C]"
+                        />
+                      </label>
+                      <label className="block text-[10px] font-semibold text-[#6B6155]">
+                        Vertical position
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={repositionFocal.y}
+                          disabled={repositionSaving}
+                          onChange={(e) =>
+                            updateRepositionFocal({
+                              x: repositionFocalRef.current.x,
+                              y: Number(e.target.value),
+                            })
+                          }
+                          className="mt-1 w-full accent-[#9C743C]"
+                        />
+                      </label>
+                      <div className="flex items-center justify-center gap-2 pt-1">
+                        <button type="button" disabled={repositionSaving} onClick={() => nudgeReposition(0, -5)} className="rounded-md border border-[#E8E0D4] px-2 py-1 text-[10px] text-[#6B6155] hover:bg-[#FAF7F2] disabled:opacity-50">Up</button>
+                        <button type="button" disabled={repositionSaving} onClick={() => nudgeReposition(-5, 0)} className="rounded-md border border-[#E8E0D4] px-2 py-1 text-[10px] text-[#6B6155] hover:bg-[#FAF7F2] disabled:opacity-50">Left</button>
+                        <button type="button" disabled={repositionSaving} onClick={() => nudgeReposition(5, 0)} className="rounded-md border border-[#E8E0D4] px-2 py-1 text-[10px] text-[#6B6155] hover:bg-[#FAF7F2] disabled:opacity-50">Right</button>
+                        <button type="button" disabled={repositionSaving} onClick={() => nudgeReposition(0, 5)} className="rounded-md border border-[#E8E0D4] px-2 py-1 text-[10px] text-[#6B6155] hover:bg-[#FAF7F2] disabled:opacity-50">Down</button>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={repositionSaving}
+                        onClick={() => setRepositionPhotoId(null)}
+                        className="rounded-full border border-[#E8E0D4] px-4 py-2 text-xs font-semibold text-[#6B6155] hover:bg-[#FAF7F2] disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={repositionSaving}
+                        onClick={() => void saveReposition()}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#14110E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2520] disabled:opacity-50"
+                      >
+                        {repositionSaving && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
+                        <span>Save position</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
         </div>
       </WizardSection>
     );

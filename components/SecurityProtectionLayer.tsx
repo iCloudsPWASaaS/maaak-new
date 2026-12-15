@@ -116,6 +116,7 @@ export function WatermarkedPhoto({
   fit = "cover",
   showWatermark = true,
   position = "center",
+  objectPosition,
 }: {
   src: string;
   alt: string;
@@ -124,6 +125,7 @@ export function WatermarkedPhoto({
   fit?: "cover" | "contain";
   showWatermark?: boolean;
   position?: "center" | "top";
+  objectPosition?: string;
 }) {
   return (
     <div
@@ -136,6 +138,7 @@ export function WatermarkedPhoto({
         alt={alt}
         draggable={false}
         className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} ${position === "top" ? "object-top" : "object-center"}`}
+        style={objectPosition ? { objectPosition } : undefined}
       />
       {showWatermark && (
         <div

@@ -142,6 +142,19 @@ export async function PATCH(
         }
         updates.sort_order = target;
       }
+
+      if (body.focalX !== undefined) {
+        const focalX = Number(body.focalX);
+        if (Number.isFinite(focalX)) {
+          updates.focal_x = Math.max(0, Math.min(100, Math.round(focalX)));
+        }
+      }
+      if (body.focalY !== undefined) {
+        const focalY = Number(body.focalY);
+        if (Number.isFinite(focalY)) {
+          updates.focal_y = Math.max(0, Math.min(100, Math.round(focalY)));
+        }
+      }
     }
 
     if (updates.is_primary === true) {

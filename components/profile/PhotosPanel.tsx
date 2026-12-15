@@ -8,6 +8,8 @@ export type ProfilePhoto = {
   url: string;
   isPrimary?: boolean;
   watermark?: string;
+  focal_x?: number | null;
+  focal_y?: number | null;
 };
 
 export default function PhotosPanel({
@@ -43,6 +45,7 @@ export default function PhotosPanel({
             alt={`Profile photograph ${index + 1} of ${name}`}
             watermarkText={photo.watermark || "MA'AAK VERIFIED VIEW"}
             className="aspect-[3/4] w-full"
+            objectPosition={`${Number.isFinite(Number(photo.focal_x)) ? Number(photo.focal_x) : 50}% ${Number.isFinite(Number(photo.focal_y)) ? Number(photo.focal_y) : 50}%`}
           />
           {photo.isPrimary ? (
             <figcaption className="border-t border-[#EEE7DC] px-3 py-2 text-[11px] font-semibold text-[#B18345]">
