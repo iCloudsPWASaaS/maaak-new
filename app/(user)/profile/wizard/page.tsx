@@ -874,35 +874,39 @@ export default function ProfileWizardPage() {
             })()),
           ],
         },
-        {
-          icon: User,
-          title: "Personal Appearance",
-          description: "Optional personal appearance details.",
-          fields: [
-            ...(isFemale
-              ? [
-                  {
-                    type: "select" as const,
-                    col: "hijab_preference",
-                    label: "Hijab / Head Covering",
-                    options: hijabOptions,
-                    full: true,
-                  },
-                ]
-              : []),
-            ...(isMale
-              ? [
-                  {
-                    type: "select" as const,
-                    col: "facial_hair",
-                    label: "Facial Hair",
-                    options: facialHairOptions,
-                    full: true,
-                  },
-                ]
-              : []),
-          ],
-        },
+        ...((isFemale || isMale)
+          ? [
+              {
+                icon: User,
+                title: "Personal Appearance",
+                description: "Optional personal appearance details.",
+                fields: [
+                  ...(isFemale
+                    ? [
+                        {
+                          type: "select" as const,
+                          col: "hijab_preference",
+                          label: "Hijab / Head Covering",
+                          options: hijabOptions,
+                          full: true,
+                        },
+                      ]
+                    : []),
+                  ...(isMale
+                    ? [
+                        {
+                          type: "select" as const,
+                          col: "facial_hair",
+                          label: "Facial Hair",
+                          options: facialHairOptions,
+                          full: true,
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            ]
+          : []),
         {
           icon: Activity,
           title: "Lifestyle & Daily Habits",
@@ -1914,13 +1918,13 @@ export default function ProfileWizardPage() {
 
           <div className="mt-5 rounded-xl bg-[#F2EBE0]/60 p-4 text-[11px] leading-5 text-[#6B6155]">
             <p className="font-semibold text-[#201A14]">Photo guidelines</p>
-            <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-              <li>�� Upload between 2 and 6 clear, recent photos.</li>
-              <li>�� The first photograph will be your main profile photo.</li>
-              <li>�� Use a recent photo where your face is clearly visible.</li>
-              <li>�� Use the reposition button to drag a photo into frame.</li>
-              <li>�� Avoid photos with children, contact details or group crops.</li>
-              <li>�� No inappropriate images or impersonation.</li>
+            <ul className="mt-2 grid list-disc gap-1 pl-4 marker:text-[#A97C3F] sm:grid-cols-2">
+              <li>Upload between 2 and 6 clear, recent photos.</li>
+              <li>The first photograph will be your main profile photo.</li>
+              <li>Use a recent photo where your face is clearly visible.</li>
+              <li>Use the reposition button to drag a photo into frame.</li>
+              <li>Avoid photos with children, contact details or group crops.</li>
+              <li>No inappropriate images or impersonation.</li>
             </ul>
           </div>
 
@@ -2144,7 +2148,7 @@ export default function ProfileWizardPage() {
         })}
       </nav>
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         {message && (
           <div className="flex items-center gap-2 rounded-xl border border-emerald-600/25 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">
             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
@@ -2161,7 +2165,7 @@ export default function ProfileWizardPage() {
         {currentStep === 4 ? (
           renderPhotoSlots()
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 md:items-start">
+          <div className="grid gap-4 md:grid-cols-2 md:items-stretch">
             {(sections[currentStep] || []).map((section) => (
               <WizardSection
                 key={section.title}

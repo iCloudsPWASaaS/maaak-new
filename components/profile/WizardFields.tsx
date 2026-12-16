@@ -38,8 +38,8 @@ export function WizardSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E8E0D4] bg-white p-5 shadow-[0_8px_24px_rgba(64,45,22,0.05)] sm:p-6">
-      <div className="mb-5 flex items-start gap-3 border-b border-[#E8E0D4] pb-4">
+    <section className="flex h-full flex-col rounded-2xl border border-[#E8E0D4] bg-white p-5 shadow-[0_8px_24px_rgba(64,45,22,0.05)]">
+      <div className="mb-4 flex items-start gap-3 border-b border-[#E8E0D4] pb-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F2EBE0] text-[#9C743C]">
           <Icon className="h-[18px] w-[18px]" />
         </div>
@@ -47,12 +47,12 @@ export function WizardSection({
           <h2 className="font-serif text-lg font-bold leading-tight break-words text-[#201A14]">
             {title}
           </h2>
-          <p className="mt-2 text-xs leading-5 break-words text-[#6B6155]">
+          <p className="mt-1.5 text-xs leading-5 break-words text-[#6B6155]">
             {description}
           </p>
         </div>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">{children}</div>
+      <div className="grid content-start gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
 }
