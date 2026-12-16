@@ -283,6 +283,13 @@ export async function getEligibleMatchesForUser(
   results.sort((a, b) => {
     if (sortBy === "age_asc") return (a.age || 0) - (b.age || 0);
     if (sortBy === "age_desc") return (b.age || 0) - (a.age || 0);
+    if (sortBy === "newest") {
+      const aRecord = a as Record<string, unknown>;
+      const bRecord = b as Record<string, unknown>;
+      const aTime = new Date(String(aRecord.published_at || aRecord.created_at || 0)).getTime();
+      const bTime = new Date(String(bRecord.published_at || bRecord.created_at || 0)).getTime();
+      return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+    }
     // Default: Gale-Shapley optimal first, then highest mutual compatibility score
     const aOpt = a.compatibility?.is_gale_shapley_optimal ? 1 : 0;
     const bOpt = b.compatibility?.is_gale_shapley_optimal ? 1 : 0;

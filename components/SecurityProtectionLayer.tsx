@@ -117,6 +117,8 @@ export function WatermarkedPhoto({
   showWatermark = true,
   position = "center",
   objectPosition,
+  loading,
+  onError,
 }: {
   src: string;
   alt: string;
@@ -126,6 +128,8 @@ export function WatermarkedPhoto({
   showWatermark?: boolean;
   position?: "center" | "top";
   objectPosition?: string;
+  loading?: "lazy" | "eager";
+  onError?: React.ReactEventHandler<HTMLImageElement>;
 }) {
   return (
     <div
@@ -137,6 +141,8 @@ export function WatermarkedPhoto({
         src={src}
         alt={alt}
         draggable={false}
+        loading={loading}
+        onError={onError}
         className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} ${position === "top" ? "object-top" : "object-center"}`}
         style={objectPosition ? { objectPosition } : undefined}
       />

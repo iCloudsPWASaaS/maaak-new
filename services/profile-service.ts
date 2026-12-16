@@ -433,6 +433,8 @@ export function sanitizePublicProfile(bundle: {
       watermark: viewerWatermark || "MAAAK PROTECTED",
     })),
     compatibility: compatibility || null,
+    published_at: profile.published_at || null,
+    created_at: profile.created_at || null,
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ShieldAlert,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/workbook-catalog";
 
 export default function PreferencesAndDealbreakersPage() {
+  const router = useRouter();
   const [preferences, setPreferences] = useState<Record<string, unknown>>({
     preferred_age_min: 24,
     preferred_age_max: 42,
@@ -79,7 +81,10 @@ export default function PreferencesAndDealbreakersPage() {
       case "education": return String(preferences.preferred_education && preferences.preferred_education !== "No preference" ? preferences.preferred_education : "Bachelor's Degree");
       case "relocation": return Array.isArray(preferences.preferred_relocation) && preferences.preferred_relocation.length > 0 ? preferences.preferred_relocation : ["Yes"];
       case "long_distance": return Array.isArray(preferences.preferred_long_distance) && preferences.preferred_long_distance.length > 0 ? preferences.preferred_long_distance : ["Maybe"];
-      default: return String((preferences as any)[code] || "Required");
+      default: {
+        const value = (preferences as Record<string, unknown>)[code];
+        return typeof value === "string" && value.trim() ? value : "Required";
+      }
     }
   }
 
@@ -142,9 +147,9 @@ export default function PreferencesAndDealbreakersPage() {
             "Failed to save preferences or dealbreakers.",
         );
       } else {
-        setMessage(
-          "Saved! Mutual eligibility and Gale-Shapley recommendations have been recalculated.",
-        );
+        setMessage("Saved. Your preferences and dealbreakers have been updated.");
+        router.push("/explore");
+        router.refresh();
       }
     } catch {
       setError("Network error while saving.");
@@ -471,7 +476,7 @@ export default function PreferencesAndDealbreakersPage() {
               WHAT I REQUIRE — Dealbreakers Up Front (Choose up to 5)
             </h2>
             <p className="text-xs text-[#665C4E]">
-              Anyone who fails your selected dealbreakers (or leaves the field unanswered) will be excluded from your recommendations. Both sides must satisfy each other's dealbreakers.
+              Anyone who fails your selected dealbreakers (or leaves the field unanswered) will be excluded from your recommendations. Both sides must satisfy each other&apos;s dealbreakers.
             </p>
           </div>
           <span className="rounded-full bg-[#14110E] px-4 py-1.5 text-xs font-bold text-[#DFBE8A]">
@@ -527,7 +532,7 @@ export default function PreferencesAndDealbreakersPage() {
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C59B5F] to-[#DFBE8A] px-8 py-3.5 text-xs font-bold text-[#14110E] shadow-lg"
           >
             <Save className="h-4 w-4" />
-            <span>Confirm Preferences</span>
+            <span>{saving ? "Saving..." : "Save My Preferences"}</span>
           </button>
         </div>
       </div>
